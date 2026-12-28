@@ -10,8 +10,8 @@
 
 Проектот е Android апликација за разговорен гласовен асистент. Оваа гранка (`week2`) е наменета за вториот milestone.
 
-- **SRS (Спецификација на софтверските барања):** [`docs/Blizu_SRS_Tim4.pdf`](docs/Blizu_SRS_Tim4.pdf)
-- **Дизајн / mockups:** [`designs/`](designs/)
-- **Android проект (Kotlin / Jetpack Compose):** [`Blizu/`](Blizu/)
+- **SRS (Спецификација на софтверските барања):** 
+- **Дизајн / mockups:** 
+- **Android проект (Kotlin / Jetpack Compose):** 
 
 > Забелешка: SRS PDF документот треба да се прикачи во `docs/` пред финалното предавање.
