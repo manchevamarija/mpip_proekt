@@ -1,7 +1,17 @@
-# mpip_proekt
+# Близу — Разговорен гласовен асистент
 
-## Тим 4 — Conversational Voice Assistant
+## Тим 4
 
 - Иринеј Илиевски — 211554
 - Моника Наумовска — 223118
 - Марија Манчева — 231286
+
+## Milestone 2 (week2)
+
+Проектот е Android апликација за разговорен гласовен асистент. Оваа гранка (`week2`) е наменета за вториот milestone.
+
+- **SRS (Спецификација на софтверските барања):** [`docs/Blizu_SRS_Tim4.pdf`](docs/Blizu_SRS_Tim4.pdf)
+- **Дизајн / mockups:** [`designs/`](designs/)
+- **Android проект (Kotlin / Jetpack Compose):** [`Blizu/`](Blizu/)
+
+> Забелешка: SRS PDF документот треба да се прикачи во `docs/` пред финалното предавање.
