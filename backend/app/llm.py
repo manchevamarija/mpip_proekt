@@ -60,33 +60,46 @@ def classify(text: str) -> ParsedIntent:
     if not configured():
         raise RuntimeError("LLM not configured")
     base_url, model, api_key = _settings()
-    base = base_url.rstrip("/")
-    if not base.startswith("https://") and not (
-        os.getenv("BLIZU_LLM_ALLOW_LOCAL_HTTP") == "1"
-        and (base.startswith("http://127.0.0.1:") or base.startswith("http://localhost:"))
-    ):
-        raise RuntimeError("LLM endpoint must use HTTPS")
-    payload = {
-        "model": model,
-        "temperature": 0,
-        "max_tokens": 100,
-        "response_format": {"type": "json_object"},
-        "messages": [
-            {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": text},
-        ],
-    }
+    if os.getenv("GEMINI_API_KEY"):
+        # Native Gemini generateContent endpoint; tested independently by project owner.
+        payload = {
+            "systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
+            "contents": [{"role": "user", "parts": [{"text": text}]}],
+            "generationConfig": {
+                "temperature": 0,
+                "maxOutputTokens": 256,
+                "responseMimeType": "application/json",
+            },
+        }
+        url = "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent"
+        headers = {"x-goog-api-key": api_key, "Content-Type": "application/json"}
+    else:
+        base = base_url.rstrip("/")
+        if not base.startswith("https://") and not (
+            os.getenv("BLIZU_LLM_ALLOW_LOCAL_HTTP") == "1"
+            and (base.startswith("http://127.0.0.1:") or base.startswith("http://localhost:"))
+        ):
+            raise RuntimeError("LLM endpoint must use HTTPS")
+        payload = {
+            "model": model,
+            "temperature": 0,
+            "max_tokens": 100,
+            "response_format": {"type": "json_object"},
+            "messages": [
+                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "user", "content": text},
+            ],
+        }
+        url = base + "/chat/completions"
+        headers = {"Authorization": "Bearer " + api_key, "Content-Type": "application/json"}
     req = request.Request(
-        base + "/chat/completions",
+        url,
         data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
-        headers={
-            "Authorization": "Bearer " + api_key,
-            "Content-Type": "application/json",
-        },
+        headers=headers,
         method="POST",
     )
     try:
-        with request.urlopen(req, timeout=12) as response:
+        with request.urlopen(req, timeout=30) as response:
             raw = response.read(32 * 1024 + 1)
     except (error.URLError, TimeoutError, OSError) as exc:
         raise RuntimeError("LLM request failed") from exc
@@ -94,8 +107,12 @@ def classify(text: str) -> ParsedIntent:
         raise ValueError("LLM response too large")
     try:
         data = json.loads(raw)
-        content = data["choices"][0]["message"]["content"]
-        parsed = json.loads(content)
-        return ParsedIntent.model_validate(parsed)
+        if os.getenv("GEMINI_API_KEY"):
+            content = "".join(part.get("text", "") for part in data["candidates"][0]["content"]["parts"])
+        else:
+            content = data["choices"][0]["message"]["content"]
+        if not isinstance(content, str) or len(content) > 4096:
+            raise ValueError("Invalid LLM content")
+        return ParsedIntent.model_validate_json(content)
     except (KeyError, IndexError, TypeError, json.JSONDecodeError, ValidationError) as exc:
         raise ValueError("Invalid LLM structured output") from exc
