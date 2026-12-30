@@ -53,6 +53,7 @@ fun VoiceAssistantScreen(
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
     onFallbackClick: () -> Unit = {},
+    onStopClick: () -> Unit = {},
 ) {
     Surface(modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().systemBarsPadding()) {
@@ -64,7 +65,7 @@ fun VoiceAssistantScreen(
                     Conversation(state)
                 }
             }
-            ControlPanel(state.phase, onMicClick, onSosClick, onFallbackClick)
+            ControlPanel(state.phase, onMicClick, onSosClick, onFallbackClick, onStopClick)
         }
     }
 }
@@ -162,6 +163,7 @@ private fun ControlPanel(
     onMicClick: () -> Unit,
     onSosClick: () -> Unit,
     onFallbackClick: () -> Unit,
+    onStopClick: () -> Unit,
 ) {
     val x = FinkiTheme.extra
     val status = when (phase) {
@@ -189,6 +191,13 @@ private fun ControlPanel(
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
             MicButton(phase = phase, onClick = onMicClick)
+            if (phase == AssistantPhase.Thinking || phase == AssistantPhase.Speaking) {
+                FinkiOutlinedButton(
+                    text = "Стоп / Откажи",
+                    onClick = onStopClick,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
             FinkiOutlinedButton(
                 text = "Користи без микрофон",
                 onClick = onFallbackClick,
