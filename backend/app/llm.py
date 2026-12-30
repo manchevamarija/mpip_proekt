@@ -46,7 +46,7 @@ parameters мора да биде празен објект {}.
 Пример: {"command":"REMINDERS","parameters":{}}"""
 
 GEMINI_OPENAI_BASE = "https://generativelanguage.googleapis.com/v1beta/openai"
-DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
+DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
 
 def configured() -> bool:
     return bool(os.getenv("GEMINI_API_KEY") or os.getenv("BLIZU_LLM_API_KEY"))
