@@ -43,3 +43,10 @@ Other implemented code: Android microphone permission, 16 kHz mono WAV recorder,
 - HTTP cleartext is enabled only for local emulator development and violates the SRS HTTPS release requirement until changed.
 
 See `INTEGRATION_SETUP.md` for detailed setup.
+
+## Additional milestone work
+- Added explicit **Стоп / Откажи** UI action during Thinking/Speaking, connected to ViewModel cancellation.
+- Added consent dialog before recording speech intended for backend upload.
+- Fixed ASR -> command coroutine self-cancellation.
+- Reminder/SOS/wellbeing commands return explicit **not sent/not connected** responses until external teams supply APIs.
+- These changes have not been compiled or run on an Android device; perform a Gradle build and smoke tests before merging or submitting.
