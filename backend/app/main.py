@@ -8,6 +8,7 @@ import numpy as np
 import soundfile as sf
 from fastapi import Depends, FastAPI, File, Header, HTTPException, UploadFile
 from pydantic import BaseModel, Field
+from . import llm
 
 app = FastAPI(title="Blizu Moonshine API")
 MODEL = "vezilka-ai/vezilka-moonshine-base-mk"
@@ -51,7 +52,7 @@ def health():
 
 @app.get("/v1/capabilities")
 def capabilities(uid: str = Depends(authenticated)):
-    return {"language": "mk", "asr_model": MODEL, "asr_enabled": os.getenv("ENABLE_ASR") == "1", "tts": "android_device", "text_fallback": True}
+    return {"language": "mk", "asr_model": MODEL, "asr_enabled": os.getenv("ENABLE_ASR") == "1", "tts": "android_device", "text_fallback": True, "llm_enabled": llm.configured()}
 
 @app.post("/v1/commands", response_model=CommandOutput)
 def command(req: CommandInput, uid: str = Depends(authenticated)):
@@ -74,6 +75,27 @@ def command(req: CommandInput, uid: str = Depends(authenticated)):
         "добар ден": (Command.GREETING, "Добар ден! Како можам да помогнам?"),
     }
     selected, reply = commands.get(text, (Command.UNKNOWN, "Не ја разбрав наредбата. Пробај со копчињата за избор."))
+    # The model only classifies. Backend owns replies and execution policy.
+    # Known exact phrases remain deterministic, so essential fallback buttons work
+    # even if the external LLM provider is unavailable.
+    if selected == Command.UNKNOWN and llm.configured():
+        try:
+            parsed = llm.classify(req.text)
+            selected = Command(parsed.command.value)
+            replies = {
+                Command.HELP: "Барањето за помош не е испратено. Потребна е интеграција со модулот за комуникација.",
+                Command.CONTACT_CAREGIVER: "Повик не е започнат. Потребна е интеграција со модулот за комуникација.",
+                Command.REMINDERS: "Потсетниците не се поврзани со модулот на Тим 5.",
+                Command.WELLBEING_OK: "Одговорот е препознаен, но не е испратен до модулот за проверки.",
+                Command.WELLBEING_UNWELL: "Одговорот е препознаен, но не е испратен до модулот за проверки.",
+                Command.REPEAT: "Повторувам.",
+                Command.STOP: "Во ред, прекинувам.",
+                Command.GREETING: "Здраво! Како можам да помогнам?",
+                Command.UNKNOWN: reply,
+            }
+            reply = replies[selected]
+        except (RuntimeError, ValueError):
+            logger.warning("LLM classification unavailable or invalid; using safe fallback")
     return CommandOutput(command=selected, reply=reply)
 
 def recognize(samples: np.ndarray) -> str:
