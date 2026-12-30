@@ -81,7 +81,10 @@ def recognize(samples: np.ndarray) -> str:
     if asr_pipeline is None:
         from transformers import pipeline
         asr_pipeline = pipeline("automatic-speech-recognition", model=MODEL, trust_remote_code=False, device=-1)
-    return asr_pipeline({"array": samples, "sampling_rate": 16000})["text"].strip()
+    return asr_pipeline(
+        {"array": samples, "sampling_rate": 16000},
+        generate_kwargs={"max_new_tokens": 192, "num_beams": 4},
+    )["text"].strip()
 
 @app.post("/v1/asr")
 async def asr(file: UploadFile = File(...), uid: str = Depends(authenticated)):
@@ -96,6 +99,9 @@ async def asr(file: UploadFile = File(...), uid: str = Depends(authenticated)):
         raise HTTPException(400, "Invalid WAV")
     if rate != 16000 or samples.ndim != 1 or not 0 < len(samples) <= 30 * 16000:
         raise HTTPException(422, "Expected mono 16 kHz WAV, up to 30 seconds")
+    # Moonshine may hallucinate words on silence; do not interpret silent audio as a command.
+    if float(np.sqrt(np.mean(np.square(samples.astype(np.float64))))) < 0.002:
+        return {"text": "", "language": "mk", "model": MODEL}
     try:
         async with asr_lock:
             text = await asyncio.to_thread(recognize, samples)
