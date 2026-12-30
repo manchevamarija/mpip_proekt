@@ -32,6 +32,15 @@ class MainActivity : ComponentActivity() {
         setContent {
             var user by remember { mutableStateOf(auth.currentUser) }
             var pendingMic by remember { mutableStateOf(false) }
+            var uploadConsent by remember { mutableStateOf(false) }
+            var showConsent by remember { mutableStateOf(false) }
+            if (showConsent) AlertDialog(
+                onDismissRequest = { showConsent = false },
+                title = { Text("Говорна обработка") },
+                text = { Text("Вашиот говор ќе се испрати до серверот за препознавање на македонски јазик. Дали се согласувате?") },
+                confirmButton = { TextButton(onClick = { uploadConsent = true; showConsent = false; pendingMic = true; if (androidx.core.content.ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) { pendingMic = false; vm.onMicClick() } else permission.launch(Manifest.permission.RECORD_AUDIO) }) { Text("Се согласувам") } },
+                dismissButton = { TextButton(onClick = { showConsent = false }) { Text("Откажи") } }
+            )
             val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
                 if (granted && pendingMic) vm.onMicClick() else if (!granted) vm.onPermissionDenied()
                 pendingMic = false
@@ -46,7 +55,8 @@ class MainActivity : ComponentActivity() {
                         onFallbackCommand = vm::onSuggestionClick,
                         onLogout = { vm.cancelInteraction(); auth.signOut(); user = null },
                         onMicRequest = {
-                            if (androidx.core.content.ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) ==
+                            if (!uploadConsent) { showConsent = true }
+                            else if (androidx.core.content.ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) ==
                                 android.content.pm.PackageManager.PERMISSION_GRANTED) vm.onMicClick()
                             else { pendingMic = true; permission.launch(Manifest.permission.RECORD_AUDIO) }
                         }
