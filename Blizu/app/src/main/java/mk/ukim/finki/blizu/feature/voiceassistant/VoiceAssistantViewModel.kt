@@ -4,6 +4,10 @@ import android.app.Application
 import android.speech.tts.TextToSpeech
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.Text
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material3.MaterialTheme
@@ -28,6 +32,7 @@ fun VoiceAssistantRoute(
     onSos: () -> Unit,
     onFallbackCommand: (String) -> Unit,
     onMicRequest: () -> Unit = viewModel::onMicClick,
+    onLogout: () -> Unit = {},
     onBack: (() -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -42,14 +47,18 @@ fun VoiceAssistantRoute(
             )
         }
     } else {
+        Column {
+        TextButton(onClick = { viewModel.cancelInteraction(); onLogout() }, modifier = Modifier.fillMaxWidth()) { Text("Одјави се") }
         VoiceAssistantScreen(
             state = state,
+            modifier = Modifier.weight(1f),
             onMicClick = onMicRequest,
             onSuggestionClick = viewModel::onSuggestionClick,
             onSosClick = onSos,
             onBack = onBack,
             onFallbackClick = { viewModel.cancelInteraction(); useFallback = true },
         )
+        }
     }
 }
 
@@ -61,7 +70,7 @@ class VoiceAssistantViewModel(application: Application) : AndroidViewModel(appli
     private var job: Job? = null
     private var nextId = 1L
     private var lastReply = ""
-    private var ttsReady = false
+    @Volatile private var ttsReady = false
     private var tts: TextToSpeech? = null
     init { tts = TextToSpeech(application) { status ->
         if (status == TextToSpeech.SUCCESS) {
