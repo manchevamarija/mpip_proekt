@@ -62,18 +62,19 @@ class VoiceAssistantViewModel(application: Application) : AndroidViewModel(appli
     private var nextId = 1L
     private var lastReply = ""
     private var ttsReady = false
-    private val tts = TextToSpeech(application) { status ->
+    private var tts: TextToSpeech? = null
+    init { tts = TextToSpeech(application) { status ->
         if (status == TextToSpeech.SUCCESS) {
             // A missing Macedonian voice must not silently switch to another language.
-            ttsReady = tts.setLanguage(Locale.forLanguageTag("mk-MK")) >= TextToSpeech.LANG_AVAILABLE
+            ttsReady = (tts?.setLanguage(Locale.forLanguageTag("mk-MK")) ?: TextToSpeech.LANG_NOT_SUPPORTED) >= TextToSpeech.LANG_AVAILABLE
         }
-    }
+    } }
 
     fun onPermissionDenied() = fail("Потребна е дозвола за микрофон. Можеш да користиш текст.")
     fun onMicClick() {
         when (_state.value.phase) {
             AssistantPhase.Idle, AssistantPhase.Error -> {
-                tts.stop()
+                tts?.stop()
                 try { recorder.start(); _state.update { it.copy(phase = AssistantPhase.Listening, partialTranscript = "Снимам… допри повторно за крај") } }
                 catch (_: Exception) { fail("Не може да се стартува микрофонот.") }
             }
@@ -90,7 +91,7 @@ class VoiceAssistantViewModel(application: Application) : AndroidViewModel(appli
                     catch (_: Exception) { fail("Moonshine серверот не е достапен. Користи текст.") }
                 }
             }
-            AssistantPhase.Speaking -> { tts.stop(); _state.update { it.copy(phase = AssistantPhase.Idle) } }
+            AssistantPhase.Speaking -> { tts?.stop(); _state.update { it.copy(phase = AssistantPhase.Idle) } }
             AssistantPhase.Thinking -> cancelInteraction()
         }
     }
@@ -98,13 +99,13 @@ class VoiceAssistantViewModel(application: Application) : AndroidViewModel(appli
     private fun submit(text: String) {
         job?.cancel()
         recorder.abort()
-        tts.stop()
+        tts?.stop()
         _state.update { it.copy(phase = AssistantPhase.Thinking, partialTranscript = "", messages = it.messages + ChatMessage(nextId++, text, true)) }
         job = viewModelScope.launch {
             try {
                 val result = withContext(Dispatchers.IO) { api.command(text) }
                 when (result.first) {
-                    "STOP" -> { tts.stop(); _state.update { it.copy(phase = AssistantPhase.Idle) } }
+                    "STOP" -> { tts?.stop(); _state.update { it.copy(phase = AssistantPhase.Idle) } }
                     "REPEAT" -> respond(lastReply.ifBlank { "Нема претходна порака за повторување." })
                     else -> respond(result.second)
                 }
@@ -116,7 +117,7 @@ class VoiceAssistantViewModel(application: Application) : AndroidViewModel(appli
         lastReply = reply
         _state.update { it.copy(phase = AssistantPhase.Speaking, messages = it.messages + ChatMessage(nextId++, reply, false)) }
         if (ttsReady) {
-            tts.speak(reply, TextToSpeech.QUEUE_FLUSH, null, "blizu-${nextId}")
+            tts?.speak(reply, TextToSpeech.QUEUE_FLUSH, null, "blizu-${nextId}")
             // No guaranteed utterance callback here: reset UI after a bounded delay.
             job = viewModelScope.launch { delay(8000); _state.update { if (it.phase == AssistantPhase.Speaking) it.copy(phase = AssistantPhase.Idle) else it } }
         } else _state.update { it.copy(phase = AssistantPhase.Idle) }
@@ -125,8 +126,8 @@ class VoiceAssistantViewModel(application: Application) : AndroidViewModel(appli
         _state.update { it.copy(phase = AssistantPhase.Error, partialTranscript = "", messages = it.messages + ChatMessage(nextId++, message, false)) }
     }
     fun cancelInteraction() {
-        job?.cancel(); job = null; recorder.abort(); tts.stop()
+        job?.cancel(); job = null; recorder.abort(); tts?.stop()
         _state.update { it.copy(phase = AssistantPhase.Idle, partialTranscript = "") }
     }
-    override fun onCleared() { cancelInteraction(); tts.shutdown(); super.onCleared() }
+    override fun onCleared() { cancelInteraction(); tts?.shutdown(); super.onCleared() }
 }
