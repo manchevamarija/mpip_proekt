@@ -66,6 +66,7 @@ fun VoiceAssistantRoute(
             onSosClick = onSos,
             onBack = onBack,
             onFallbackClick = { viewModel.cancelInteraction(); useFallback = true },
+            onStopClick = viewModel::cancelInteraction,
         )
         }
     }
