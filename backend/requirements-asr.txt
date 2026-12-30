@@ -1,1 +1,3 @@
-torch\ntransformers\naccelerate\n
+torch
+transformers
+accelerate
