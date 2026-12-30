@@ -15,6 +15,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import android.util.Patterns
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.ViewModelProvider
 import com.google.firebase.auth.FirebaseAuth
@@ -43,6 +44,7 @@ class MainActivity : ComponentActivity() {
                         viewModel = vm,
                         onSos = { vm.onSuggestionClick("Побарај помош") },
                         onFallbackCommand = vm::onSuggestionClick,
+                        onLogout = { vm.cancelInteraction(); auth.signOut(); user = null },
                         onMicRequest = {
                             if (androidx.core.content.ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) ==
                                 android.content.pm.PackageManager.PERMISSION_GRANTED) vm.onMicClick()
@@ -60,6 +62,7 @@ private fun AuthContent(auth: FirebaseAuth, onSuccess: () -> Unit) {
     var register by remember { mutableStateOf(false) }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var confirm by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) {
@@ -67,16 +70,19 @@ private fun AuthContent(auth: FirebaseAuth, onSuccess: () -> Unit) {
         Spacer(Modifier.height(16.dp))
         OutlinedTextField(email, { email = it }, label = { Text("Е-пошта") }, singleLine = true, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(password, { password = it }, label = { Text("Лозинка") }, visualTransformation = PasswordVisualTransformation(), singleLine = true, modifier = Modifier.fillMaxWidth())
+        if (register) OutlinedTextField(confirm, { confirm = it }, label = { Text("Повтори лозинка") }, visualTransformation = PasswordVisualTransformation(), singleLine = true, modifier = Modifier.fillMaxWidth())
         if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error)
         Button(onClick = {
             if (email.isBlank() || password.length < 6) { error = "Внеси е-пошта и лозинка од најмалку 6 знаци."; return@Button }
+            if (!Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()) { error = "Невалидна е-пошта."; return@Button }
+            if (register && password != confirm) { error = "Лозинките не се совпаѓаат."; return@Button }
             busy = true; error = ""
             val task = if (register) auth.createUserWithEmailAndPassword(email.trim(), password)
                        else auth.signInWithEmailAndPassword(email.trim(), password)
             task.addOnCompleteListener { result ->
                 busy = false
                 if (result.isSuccessful) onSuccess()
-                else error = result.exception?.localizedMessage ?: "Неуспешна автентикација."
+                else error = "Неуспешна најава или регистрација. Провери ги податоците."
             }
         }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(if (register) "Регистрирај се" else "Најави се") }
         TextButton(onClick = { register = !register; error = "" }) {
