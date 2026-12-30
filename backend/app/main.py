@@ -32,6 +32,10 @@ class Command(str, Enum):
     REPEAT = "REPEAT"
     STOP = "STOP"
     GREETING = "GREETING"
+    REMINDERS = "REMINDERS"
+    WELLBEING_OK = "WELLBEING_OK"
+    WELLBEING_UNWELL = "WELLBEING_UNWELL"
+    CONTACT_CAREGIVER = "CONTACT_CAREGIVER"
     UNKNOWN = "UNKNOWN"
 
 class CommandInput(BaseModel):
@@ -54,6 +58,14 @@ def command(req: CommandInput, uid: str = Depends(authenticated)):
     text = " ".join(req.text.casefold().strip(" .!?").split())
     commands = {
         "помош": (Command.HELP, "Можам да помогнам со основни наредби."),
+        "побарај помош": (Command.HELP, "Барањето за помош не е испратено. Потребна е интеграција со модулот за комуникација."),
+        "ми треба помош": (Command.HELP, "Барањето за помош не е испратено. Потребна е интеграција со модулот за комуникација."),
+        "јави се на негувател": (Command.CONTACT_CAREGIVER, "Повик не е започнат. Потребна е интеграција со модулот за комуникација."),
+        "потсетници": (Command.REMINDERS, "Потсетниците не се поврзани со модулот на Тим 5."),
+        "прочитај ми ги потсетниците": (Command.REMINDERS, "Потсетниците не се поврзани со модулот на Тим 5."),
+        "кога е следниот лек": (Command.REMINDERS, "Немам пристап до распоредот на лекови. Поврзете го модулот за потсетници."),
+        "добро сум": (Command.WELLBEING_OK, "Одговорот е препознаен, но не е испратен до модулот за проверки."),
+        "не се чувствувам добро": (Command.WELLBEING_UNWELL, "Одговорот е препознаен, но не е испратен до модулот за проверки."),
         "помогни ми": (Command.HELP, "Можам да помогнам со основни наредби."),
         "повтори": (Command.REPEAT, "Повторувам."),
         "стоп": (Command.STOP, "Во ред, прекинувам."),
@@ -61,7 +73,7 @@ def command(req: CommandInput, uid: str = Depends(authenticated)):
         "здраво": (Command.GREETING, "Здраво! Како можам да помогнам?"),
         "добар ден": (Command.GREETING, "Добар ден! Како можам да помогнам?"),
     }
-    selected, reply = commands.get(text, (Command.UNKNOWN, "Не ја разбрав наредбата. Пробај со „помош“."))
+    selected, reply = commands.get(text, (Command.UNKNOWN, "Не ја разбрав наредбата. Пробај со копчињата за избор."))
     return CommandOutput(command=selected, reply=reply)
 
 def recognize(samples: np.ndarray) -> str:
