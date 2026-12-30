@@ -34,6 +34,10 @@ class MainActivity : ComponentActivity() {
             var pendingMic by remember { mutableStateOf(false) }
             var uploadConsent by remember { mutableStateOf(false) }
             var showConsent by remember { mutableStateOf(false) }
+            val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+                if (granted && pendingMic) vm.onMicClick() else if (!granted) vm.onPermissionDenied()
+                pendingMic = false
+            }
             if (showConsent) AlertDialog(
                 onDismissRequest = { showConsent = false },
                 title = { Text("Говорна обработка") },
@@ -41,10 +45,6 @@ class MainActivity : ComponentActivity() {
                 confirmButton = { TextButton(onClick = { uploadConsent = true; showConsent = false; pendingMic = true; if (androidx.core.content.ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) { pendingMic = false; vm.onMicClick() } else permission.launch(Manifest.permission.RECORD_AUDIO) }) { Text("Се согласувам") } },
                 dismissButton = { TextButton(onClick = { showConsent = false }) { Text("Откажи") } }
             )
-            val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-                if (granted && pendingMic) vm.onMicClick() else if (!granted) vm.onPermissionDenied()
-                pendingMic = false
-            }
             FinkiTheme {
                 if (user == null) {
                     AuthContent(auth, onSuccess = { user = auth.currentUser })
