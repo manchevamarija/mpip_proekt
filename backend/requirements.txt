@@ -1,0 +1,1 @@
+fastapi>=0.115,<1\nuvicorn[standard]>=0.30,<1\npython-multipart>=0.0.9\nnumpy>=1.26\nsoundfile>=0.12\nfirebase-admin>=6.5\n
