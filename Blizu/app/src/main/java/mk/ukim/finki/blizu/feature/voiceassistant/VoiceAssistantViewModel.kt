@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.systemBarsPadding
@@ -37,6 +38,14 @@ fun VoiceAssistantRoute(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var useFallback by rememberSaveable { mutableStateOf(false) }
+    var showLogoutDialog by rememberSaveable { mutableStateOf(false) }
+    if (showLogoutDialog) AlertDialog(
+        onDismissRequest = { showLogoutDialog = false },
+        title = { Text("Одјава") },
+        text = { Text("Дали сакате да се одјавите?") },
+        confirmButton = { TextButton(onClick = { showLogoutDialog = false; viewModel.cancelInteraction(); onLogout() }) { Text("Одјави се") } },
+        dismissButton = { TextButton(onClick = { showLogoutDialog = false }) { Text("Откажи") } }
+    )
     BackHandler(enabled = useFallback) { useFallback = false }
     if (useFallback) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -48,7 +57,7 @@ fun VoiceAssistantRoute(
         }
     } else {
         Column {
-        TextButton(onClick = { viewModel.cancelInteraction(); onLogout() }, modifier = Modifier.fillMaxWidth()) { Text("Одјави се") }
+        TextButton(onClick = { showLogoutDialog = true }, modifier = Modifier.fillMaxWidth()) { Text("Одјави се") }
         VoiceAssistantScreen(
             state = state,
             modifier = Modifier.weight(1f),
