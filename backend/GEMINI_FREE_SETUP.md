@@ -12,7 +12,7 @@ Open https://aistudio.google.com/apikey and create an API key in a project eligi
 ```powershell
 cd backend
 $env:GEMINI_API_KEY="PASTE_YOUR_KEY_HERE"
-$env:GEMINI_MODEL="gemini-2.5-flash"
+$env:GEMINI_MODEL="gemini-3.5-flash-lite"
 python -m pip install -r requirements.txt
 python -m pytest -q
 python -m uvicorn app.main:app --reload
