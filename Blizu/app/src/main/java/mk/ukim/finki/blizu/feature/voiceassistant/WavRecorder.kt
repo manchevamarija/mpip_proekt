@@ -46,8 +46,8 @@ internal class WavRecorder {
         require(raw.isNotEmpty()) { "No audio recorded" }
         val header = ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN)
         header.put("RIFF".toByteArray()); header.putInt(raw.size + 36)
-        header.put("WAVEfmt ".toByteArray()); header.putInt(16); header.putShort(1); header.putShort(1)
-        header.putInt(16000); header.putInt(32000); header.putShort(2); header.putShort(16)
+        header.put("WAVEfmt ".toByteArray()); header.putInt(16); header.putShort(1.toShort()); header.putShort(1.toShort())
+        header.putInt(16000); header.putInt(32000); header.putShort(2.toShort()); header.putShort(16.toShort())
         header.put("data".toByteArray()); header.putInt(raw.size)
         return header.array() + raw
     }
