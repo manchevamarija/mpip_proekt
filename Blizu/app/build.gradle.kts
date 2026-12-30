@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    id("com.google.gms.google-services") version "4.4.2"
 }
 
 android {
@@ -38,6 +39,7 @@ android {
 
 dependencies {
     implementation("androidx.compose.material:material-icons-core")
+    implementation("com.google.firebase:firebase-auth:23.2.1")
     implementation("androidx.core:core-splashscreen:1.0.1")
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
