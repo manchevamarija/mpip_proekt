@@ -105,7 +105,7 @@ class VoiceAssistantViewModel(application: Application) : AndroidViewModel(appli
                     try {
                         val transcript = withContext(Dispatchers.IO) { api.transcribe(wav) }
                         if (transcript.isBlank()) { fail("Не е препознаен говор."); return@launch }
-                        submit(transcript)
+                        submit(transcript, cancelPrevious = false)
                     } catch (e: CancellationException) { throw e }
                     catch (_: Exception) { fail("Moonshine серверот не е достапен. Користи текст.") }
                 }
@@ -115,8 +115,8 @@ class VoiceAssistantViewModel(application: Application) : AndroidViewModel(appli
         }
     }
     fun onSuggestionClick(text: String) { if (text.isNotBlank()) submit(text) }
-    private fun submit(text: String) {
-        job?.cancel()
+    private fun submit(text: String, cancelPrevious: Boolean = true) {
+        if (cancelPrevious) job?.cancel()
         recorder.abort()
         tts?.stop()
         _state.update { it.copy(phase = AssistantPhase.Thinking, partialTranscript = "", messages = it.messages + ChatMessage(nextId++, text, true)) }
